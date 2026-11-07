@@ -17,7 +17,7 @@ class LabEventForm(forms.ModelForm):
             'titre':        forms.TextInput(attrs={'class': 'f-input', 'placeholder': "Titre de l'événement"}),
             'description':  forms.Textarea(attrs={'class': 'f-input', 'rows': 2, 'placeholder': 'Courte description (optionnel)'}),
             'date_debut':   forms.DateInput(attrs={'class': 'f-input', 'type': 'date'}),
-            'heure':        forms.TimeInput(attrs={'class': 'f-input', 'type': 'time'}),
+            'heure':        forms.TimeInput(format='%H:%M', attrs={'class': 'f-input', 'type': 'time'}),
             'date_fin':     forms.DateInput(attrs={'class': 'f-input', 'type': 'date'}),
             'responsable':  forms.TextInput(attrs={'class': 'f-input', 'list': 'responsables', 'placeholder': 'Qui pilote ?'}),
             'invites':      forms.TextInput(attrs={'class': 'f-input', 'placeholder': 'Invité(s) éventuel(s)'}),

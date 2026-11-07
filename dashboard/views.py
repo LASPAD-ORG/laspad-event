@@ -168,7 +168,7 @@ def event_create(request):
                         f"de Saint Louis.\n\n"
                         f"Cordialement,\n"
                         f"L'équipe LASPAD Event\n"
-                        f"📧 communication@laspad.sn\n"
+                        f"📧 communication@laspad.org\n"
                         f"🌐 {site_url}\n\n"
                         f"─────────────────────────────────────\n"
                         f"Vous recevez cet email car vous êtes abonné(e) aux annonces LASPAD Events.\n"

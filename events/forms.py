@@ -18,6 +18,26 @@ class LocationForm(forms.ModelForm):
 
 
 class EventForm(forms.ModelForm):
+    # Champs date/heure déclarés explicitement pour que la valeur existante
+    # s'affiche bien à l'édition (le widget datetime-local attend le format
+    # 'AAAA-MM-JJTHH:MM', sinon le champ paraît vide et il faut re-saisir).
+    start_datetime = forms.DateTimeField(
+        label='Date et heure de début',
+        input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d %H:%M:%S'],
+        widget=forms.DateTimeInput(
+            format='%Y-%m-%dT%H:%M',
+            attrs={'class': 'form-input', 'type': 'datetime-local'},
+        ),
+    )
+    end_datetime = forms.DateTimeField(
+        label='Date et heure de fin',
+        input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d %H:%M:%S'],
+        widget=forms.DateTimeInput(
+            format='%Y-%m-%dT%H:%M',
+            attrs={'class': 'form-input', 'type': 'datetime-local'},
+        ),
+    )
+
     class Meta:
         model  = Event
         fields = [
@@ -36,8 +56,6 @@ class EventForm(forms.ModelForm):
             'description':        forms.Textarea(attrs={'class': 'form-textarea', 'rows': 5}),
             'event_type':         forms.Select(attrs={'class': 'form-select'}),
             'status':             forms.Select(attrs={'class': 'form-select'}),
-            'start_datetime':     forms.DateTimeInput(attrs={'class': 'form-input', 'type': 'datetime-local'}),
-            'end_datetime':       forms.DateTimeInput(attrs={'class': 'form-input', 'type': 'datetime-local'}),
             'participation_mode': forms.Select(attrs={'class': 'form-select', 'id': 'id_participation_mode'}),
             'access_onsite':      forms.Select(attrs={'class': 'form-select'}),
             'access_online':      forms.Select(attrs={'class': 'form-select'}),
@@ -76,12 +94,21 @@ class EventDayForm(forms.ModelForm):
 
 
 class SessionForm(forms.ModelForm):
+    # Heures déclarées explicitement pour que la valeur existante s'affiche
+    # à l'édition (widget time attend 'HH:MM', pas 'HH:MM:SS').
+    start_time = forms.TimeField(
+        input_formats=['%H:%M', '%H:%M:%S'],
+        widget=forms.TimeInput(format='%H:%M', attrs={'class': 'form-input', 'type': 'time'}),
+    )
+    end_time = forms.TimeField(
+        input_formats=['%H:%M', '%H:%M:%S'],
+        widget=forms.TimeInput(format='%H:%M', attrs={'class': 'form-input', 'type': 'time'}),
+    )
+
     class Meta:
         model  = Session
         fields = ['start_time', 'end_time', 'title', 'description', 'speaker', 'location_note', 'mode', 'order']
         widgets = {
-            'start_time':    forms.TimeInput(attrs={'class': 'form-input', 'type': 'time'}),
-            'end_time':      forms.TimeInput(attrs={'class': 'form-input', 'type': 'time'}),
             'title':         forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Titre de la session'}),
             'description':   forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
             'speaker':       forms.Select(attrs={'class': 'form-select'}),

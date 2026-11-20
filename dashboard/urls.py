@@ -24,6 +24,7 @@ urlpatterns = [
     # ── Participants publics ──
     path('participants/', views.participants_list, name='participants_list'),
     path('participants/<uuid:pk>/contacter/', views.contact_one_participant, name='contact_participant'),
+    path('newsletter/', views.newsletter_contact, name='newsletter_contact'),
 
     # ── Intervenants ──
     path('intervenants/', views.organizer_list, name='organizer_list'),

@@ -646,6 +646,66 @@ def contact_participants(request, pk):
 
 @login_required
 @user_passes_test(is_staff)
+def newsletter_contact(request):
+    """Envoi d'un message libre à tous les abonnés de la newsletter LASPAD Event."""
+    subscribers = Participant.objects.filter(newsletter=True).order_by('-id')
+    count = subscribers.count()
+
+    if request.method == 'POST':
+        subject = request.POST.get('subject', '').strip()
+        body    = request.POST.get('body', '').strip()
+        if not subject or not body:
+            messages.error(request, "Le sujet et le message sont obligatoires.")
+            return redirect('dashboard:newsletter_contact')
+
+        from django.core.mail import EmailMessage, get_connection
+        from django.conf import settings
+        site_url = getattr(settings, 'SITE_URL', 'https://events.laspad.org')
+
+        sent = failed = 0
+        connection = get_connection()
+        try:
+            connection.open()
+            for sub in subscribers:
+                unsubscribe_url = f"{site_url}/evenements/newsletter/desabonnement/{sub.pk}/"
+                full_body = (
+                    f"{body}\n\n"
+                    f"—\n"
+                    f"Vous recevez ce message car vous êtes abonné(e) aux actualités LASPAD Event.\n"
+                    f"Pour vous désabonner : {unsubscribe_url}"
+                )
+                try:
+                    EmailMessage(
+                        subject=subject, body=full_body,
+                        from_email=settings.DEFAULT_FROM_EMAIL, to=[sub.email],
+                        connection=connection,
+                    ).send(fail_silently=False)
+                    sent += 1
+                except Exception:
+                    failed += 1
+        finally:
+            try:
+                connection.close()
+            except Exception:
+                pass
+
+        if sent:
+            msg = f"Message envoyé à {sent} abonné(s)."
+            if failed:
+                msg += f" {failed} échec(s)."
+            messages.success(request, msg)
+        else:
+            messages.error(request, "Aucun message n'a pu être envoyé.")
+        return redirect('dashboard:newsletter_contact')
+
+    return render(request, 'dashboard/newsletter/contact.html', {
+        'count':       count,
+        'subscribers': subscribers[:60],
+    })
+
+
+@login_required
+@user_passes_test(is_staff)
 def contact_one_participant(request, pk):
     participant = get_object_or_404(Participant, pk=pk)
     if request.method == 'POST':

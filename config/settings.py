@@ -45,6 +45,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'notifications.outbox.OutboxMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -120,6 +121,9 @@ EMAIL_USE_TLS       = config('EMAIL_USE_TLS',       default=True, cast=bool)
 EMAIL_HOST_USER     = config('EMAIL_HOST_USER',     default='a77c5e001@smtp-brevo.com')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='x7P5sGv4YqfmVWrh')
 DEFAULT_FROM_EMAIL  = config('DEFAULT_FROM_EMAIL',  default='LASPAD Event <communication@laspad.org>')
+# Envois groupés (annonces, newsletter, messages aux inscrits) : plafond quotidien.
+# Brevo gratuit = 300 mails/jour pour TOUS les expéditeurs (plateforme Global Africa comprise).
+BULK_EMAIL_DAILY_LIMIT = config('BULK_EMAIL_DAILY_LIMIT', default=180, cast=int)
 
 # Celery
 CELERY_BROKER_URL     = config('CELERY_BROKER_URL',     default='redis://localhost:6379/0')

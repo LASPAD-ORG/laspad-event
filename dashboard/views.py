@@ -141,13 +141,12 @@ def event_create(request):
 
             # Newsletter
             if request.POST.get('notify_newsletter') == '1' and event.status == Event.STATUS_PUBLISHED:
-                from django.core.mail import send_mail
                 from django.conf import settings
-                from django.template.loader import render_to_string
+                from notifications import outbox
 
                 site_url    = getattr(settings, 'SITE_URL', 'https://events.laspad.org')
                 subscribers = Participant.objects.filter(newsletter=True)
-                notified    = 0
+                items       = []
 
                 for sub in subscribers:
                     # Lien de désabonnement unique par participant
@@ -175,20 +174,12 @@ def event_create(request):
                         f"Pour vous désabonner : {unsubscribe_url}\n"
                     )
 
-                    try:
-                        send_mail(
-                            subject=f"[LASPAD Event] Nouvel événement : {event.title}",
-                            message=message,
-                            from_email=settings.DEFAULT_FROM_EMAIL,
-                            recipient_list=[sub.email],
-                            fail_silently=True,
-                        )
-                        notified += 1
-                    except Exception:
-                        pass
+                    items.append((sub.email, f"[LASPAD Event] Nouvel événement : {event.title}", message))
 
-                if notified:
-                    messages.info(request, f"Newsletter envoyée à {notified} abonné(s).")
+                if items:
+                    total, sent = outbox.enqueue(
+                        f"Annonce : {event.title}", items, newsletter_only=True)
+                    messages.info(request, _bulk_report(total, sent, "abonné(s)"))
 
             msg = f"L'événement « {event.title} » a été créé."
             if count:
@@ -621,12 +612,12 @@ def contact_participants(request, pk):
             messages.warning(request, "Aucun participant dans cette sélection.")
             return redirect('dashboard:event_detail', pk=pk)
 
-        from django.core.mail import send_mass_mail
-        from django.conf import settings
-        emails = tuple((subject, body, settings.DEFAULT_FROM_EMAIL, [e]) for e in recipients)
+        from notifications import outbox
         try:
-            send_mass_mail(emails, fail_silently=False)
-            messages.success(request, f"Message envoyé à {len(recipients)} participant(s).")
+            total, sent = outbox.enqueue(
+                f"Message aux inscrits : {event.title}",
+                [(e, subject, body) for e in recipients])
+            messages.success(request, _bulk_report(total, sent, "participant(s)"))
         except Exception as e:
             import logging
             logging.getLogger(__name__).error(f"Erreur envoi groupé : {e}")
@@ -658,50 +649,48 @@ def newsletter_contact(request):
             messages.error(request, "Le sujet et le message sont obligatoires.")
             return redirect('dashboard:newsletter_contact')
 
-        from django.core.mail import EmailMessage, get_connection
         from django.conf import settings
+        from notifications import outbox
         site_url = getattr(settings, 'SITE_URL', 'https://events.laspad.org')
 
-        sent = failed = 0
-        connection = get_connection()
-        try:
-            connection.open()
-            for sub in subscribers:
-                unsubscribe_url = f"{site_url}/evenements/newsletter/desabonnement/{sub.pk}/"
-                full_body = (
-                    f"{body}\n\n"
-                    f"—\n"
-                    f"Vous recevez ce message car vous êtes abonné(e) aux actualités LASPAD Event.\n"
-                    f"Pour vous désabonner : {unsubscribe_url}"
-                )
-                try:
-                    EmailMessage(
-                        subject=subject, body=full_body,
-                        from_email=settings.DEFAULT_FROM_EMAIL, to=[sub.email],
-                        connection=connection,
-                    ).send(fail_silently=False)
-                    sent += 1
-                except Exception:
-                    failed += 1
-        finally:
-            try:
-                connection.close()
-            except Exception:
-                pass
+        items = []
+        for sub in subscribers:
+            unsubscribe_url = f"{site_url}/evenements/newsletter/desabonnement/{sub.pk}/"
+            full_body = (
+                f"{body}\n\n"
+                f"—\n"
+                f"Vous recevez ce message car vous êtes abonné(e) aux actualités LASPAD Event.\n"
+                f"Pour vous désabonner : {unsubscribe_url}"
+            )
+            items.append((sub.email, subject, full_body))
 
-        if sent:
-            msg = f"Message envoyé à {sent} abonné(s)."
-            if failed:
-                msg += f" {failed} échec(s)."
-            messages.success(request, msg)
+        if items:
+            total, sent = outbox.enqueue(f"Newsletter : {subject}", items, newsletter_only=True)
+            messages.success(request, _bulk_report(total, sent, "abonné(s)"))
         else:
-            messages.error(request, "Aucun message n'a pu être envoyé.")
+            messages.error(request, "Aucun abonné à qui envoyer ce message.")
         return redirect('dashboard:newsletter_contact')
 
+    from notifications import outbox
     return render(request, 'dashboard/newsletter/contact.html', {
         'count':       count,
         'subscribers': subscribers[:60],
+        'outbox_pending':   outbox.pending_count(),
+        'outbox_limit':     outbox.daily_limit(),
+        'outbox_remaining': outbox.remaining_today(),
     })
+
+
+def _bulk_report(total, sent, who):
+    """Message de retour après la mise en file d'un envoi groupé."""
+    from notifications import outbox
+    if sent >= total:
+        return f"Message envoyé à {total} {who}."
+    reste = total - sent
+    jours = -(-reste // max(1, outbox.daily_limit()))
+    return (f"{sent} message(s) envoyé(s) sur {total} {who}. Les {reste} autres partiront "
+            f"automatiquement dans les {jours} prochain(s) jour(s), {outbox.daily_limit()} par jour au "
+            f"maximum, pour ne pas dépasser le quota quotidien d'envoi.")
 
 
 @login_required

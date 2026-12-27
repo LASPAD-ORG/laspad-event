@@ -48,7 +48,7 @@ cp .env.example .env
 
 Editez `.env` et renseignez :
 - `SECRET_KEY` — clé secrète Django
-- `EMAIL_HOST_USER` et `EMAIL_HOST_PASSWORD` — SMTP Gmail
+- `EMAIL_HOST_USER` et `EMAIL_HOST_PASSWORD` — identifiant et clé SMTP Brevo (Brevo > Settings > SMTP & API). Obligatoires : sans eux, aucun mail ne part. À renseigner dans les variables d'environnement de Coolify, jamais dans le code.
 - `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` — Google Calendar API
 
 ### 4. Créer la base de données PostgreSQL
